@@ -92,7 +92,7 @@ REGIONS = [
 
 UTC_STRIP = [
     ("07:45 UTC", "Bangkok blast"),
-    ("09:35 UTC", "UK migration 77,000"),
+    ("09:30 UTC", "UK migration 77,000"),
     ("15:00 UTC", "NYC wind warning"),
     ("16:00 UTC", "Spain explainer"),
     ("SAT 13:30 UTC", "Parade Sat 08:30 ET"),
@@ -212,7 +212,6 @@ PINS = [
     (12, "Cologne", 6.96, 50.94),
     (13, "Sanaa", 44.2, 15.35),
     (15, "Baghdad", 44.4, 33.3),
-    (26, "Nairobi", 36.8, -1.3),
     (29, "Madrid", -3.7, 40.4),
 ]
 
@@ -456,7 +455,17 @@ AUSTRALIA = [(114, -22), (114, -30), (115, -35), (120, -34), (124, -33), (129, -
     (132, -32), (135, -35), (138, -35), (140, -38), (145, -38), (150, -37), (153, -32),
     (153, -27), (150, -23), (146, -19), (142, -15), (142, -11), (140, -18), (136, -15),
     (135, -12), (132, -11), (130, -13), (126, -14), (122, -17), (118, -20)]
-CONTINENTS = [EURASIA, AFRICA, MADAGASCAR, N_AMERICA, GREENLAND, S_AMERICA, AUSTRALIA]
+# Indonesia was missing from the continent outlines, so pin 6 (Bogor) sat in
+# open sea. Sumatra + Java are drawn deliberately thick (Java spans
+# lat -5.2..-8.8) so the Bogor pin centre sits on dotted land.
+SUMATRA = [(95.0, 5.8), (96.5, 4.8), (98.5, 3.0), (100.5, 1.0), (102.5, -1.0),
+    (104.0, -3.0), (105.5, -5.0), (106.0, -6.0), (103.0, -6.8), (101.0, -4.0),
+    (99.0, -1.5), (97.0, 1.0), (95.0, 3.0), (93.8, 4.8)]
+JAVA = [(105.0, -5.0), (107.0, -4.8), (109.0, -5.5), (111.0, -6.0), (113.0, -6.3),
+    (114.6, -6.8), (114.5, -8.0), (113.0, -9.5), (111.0, -9.3), (109.0, -9.0),
+    (107.0, -8.8), (105.5, -8.0), (105.0, -6.5)]
+CONTINENTS = [EURASIA, AFRICA, MADAGASCAR, N_AMERICA, GREENLAND, S_AMERICA, AUSTRALIA,
+              SUMATRA, JAVA]
 MAP_FILL = TAN  # tan, NOT green schematic
 
 def _in_poly(lon, lat, poly):
@@ -717,6 +726,16 @@ def run_asserts(d):
     assert pins[12] == (6.96, 50.94), "synagogue-plot pin must be Cologne"
     assert pins[5] == (30.5, 50.45), "Kyiv pin must be Kyiv"
     assert pins[6] == (106.8, -6.6), "Bogor pin must be Bogor"
+    # r2 fixes: UTC strip must say 09:30 (ONS release 09:30 GMT), never 09:35
+    assert UTC_STRIP[1][0] == "09:30 UTC", "UTC strip item 2 must be 09:30"
+    assert all("09:35" not in t for t, _ in UTC_STRIP), "09:35 must not appear"
+    # story 26 (Kushner, no city) must NOT be pinned; no pin may lack a city
+    assert 26 not in pins, "pin 26 (Kushner, no city) must be removed"
+    # pin 6 Bogor and pin 29 Madrid must sit on drawn land, not sea
+    assert any(_in_poly(106.8, -6.6, p) for p in CONTINENTS), \
+        "Bogor pin must sit on drawn land (Java)"
+    assert any(_in_poly(-3.7, 40.4, p) for p in CONTINENTS), \
+        "Madrid pin must sit on drawn land (Iberia)"
     # pins must not overlap on the drawn map: pairwise display distance
     # >= 2*radius + 2 px, using the same cropped projection as draw_map,
     # with pin 7 at its displaced position; displaced centre must be on land
