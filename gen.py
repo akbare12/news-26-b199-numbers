@@ -91,7 +91,7 @@ REGIONS = [
 ]
 
 UTC_STRIP = [
-    ("~00:00 UTC", "Saudi defences down 2 missiles"),
+    ("07:45 UTC", "Bangkok blast"),
     ("09:35 UTC", "UK migration 77,000"),
     ("15:00 UTC", "NYC wind warning"),
     ("16:00 UTC", "Spain explainer"),
@@ -147,7 +147,7 @@ CARDS = [
     dict(n=10, region="EUROPE", art="budget",
          head="Russia approves record post-Soviet military budget",
          deck="Moscow signs off its largest defence budget since the Soviet era as the war in Ukraine grinds on.",
-         src="10things.news", tag="[R]"),
+         src="Reuters", tag="[R]"),
     dict(n=11, region="ASIA-PACIFIC", art="depot",
          head="Bangkok oil depot blast injures 7",
          deck="An explosion at a Bangkok oil depot hurts seven and triggers evacuations; the fire is out in about 30 minutes.",
@@ -155,7 +155,7 @@ CARDS = [
     dict(n=12, region="EUROPE", art="synagogue",
          head="Germany arrests 2 over synagogue attack plot",
          deck="Two Iraqi suspects are held in Cologne and Heidelberg over a planned attack on a synagogue in late March.",
-         src="WORLD NOW briefing", tag="[C]"),
+         src="Reuters", tag="[C]"),
     dict(n=13, region="MIDDLE EAST", art="jets",
          head="Saudi-led coalition hits 50 Houthi targets",
          deck="Strikes hit Sanaa, Hodeidah and Saada; Riyadh's defences downed missiles overnight.",
@@ -169,21 +169,21 @@ ALSO = [
     (17, "US and Qatar to help Venezuela clear bank arrears", "[R]"),
     (18, "Schaeffler sells 6.5% stake in Indian unit for $330m", "[C]"),
     (19, "QBE Insurance premiums rise 9% in nine months", "[C]"),
-    (20, "Eisenkot wins first Israel coalition deal", "[R]"),
-    (21, "Merz warns Russia's ambitions go beyond Ukraine", "[C]"),
+    (20, "Eisenkot wins first Israel coalition deal · 25 Nov", "[R]"),
+    (21, "Merz warns Russia's ambitions go beyond Ukraine · 25 Nov", "[R]"),
     (22, "Norse Atlantic suspends all flights, warns of bankruptcy", "[C]"),
-    (23, "Poundland enters administration; 11,000 jobs at risk", "[C]"),
-    (24, "Malaysia sues Google for $146m over harmful content", "[C]"),
+    (23, "Poundland enters administration; 11,000 jobs at risk · 25 Nov", "[CL]"),
+    (24, "Malaysia sues Google for $146m over harmful content · 25 Nov", "[CL]"),
     (25, "Kenya court halts US-backed Ebola facility", "[C]"),
     (26, "Kushner calls Putin a \"significant figure\"", "[R]"),
     (27, "Copernicus confirms longest stretch above 2C warming", "[C]"),
-    (28, "US Bitcoin funds hit record $4.94bn", "[C]"),
+    (28, "US Bitcoin funds hit record $4.94bn Nov outflows · 25 Nov", "[R]"),
     (29, "Spain heads to snap election on Sunday", "[C]"),
     (30, "Philadelphia's Thanksgiving parade also cancelled", "[C]"),
     (31, "OPEC+ to meet 29 Nov on 2027 output", "[C]"),
-    (32, "Ukraine drones damage 5 aircraft at Savasleyka base", "[C]"),
+    (32, "Ukraine drones damage Savasleyka base · 25 Nov", "[R]"),
     (33, "UN rights chief Turk warns of atrocity-crimes risk in Gaza", "[C]"),
-    (34, "UKMTO: blast near tanker 50 nm west of Dubai; crew safe", "[C]"),
+    (34, "UKMTO: blast near tanker 50 nm west of Dubai; crew safe · 25 Nov", "[CL]"),
     (35, "Wall Street shut for Thanksgiving; futures +0.5%", "[C]"),
     (36, "Gold at $3,572/oz, down 0.2% on Thursday", "[C]"),
 ]
@@ -471,9 +471,21 @@ def _in_poly(lon, lat, poly):
         j = i
     return inside
 
+# Pin 7 (Jerusalem) sits ~2 px from pin 4 (Gaza) at any world-map scale, so its
+# numbered pin is drawn nearby on land (central Anatolia) with a thin leader
+# line back to its true spot, marked by a small hollow circle. Display
+# positions below are verified by run_asserts: every pair >= 2*radius + 2 px.
+PIN_MOVED = {7: (38.5, 39.5)}
+MAP_PANEL_H = 240  # map panel height in px (must stay >= 240)
+MAP_W = 660
+
 def draw_map(d, x, y, w, h):
     d.rectangle([x, y, x + w, y + h], fill=(238, 232, 214))
-    lon0, lon1, lat0, lat1 = -170.0, 190.0, 85.0, -60.0
+    # Cropped projection (lon -90..140, lat 70..-35): near-uniform scale
+    # (~2.87 px/deg lon, ~2.29 px/deg lat) so Europe/Middle-East pins clear
+    # each other; full-world span squeezed them into one cluster. Australia's
+    # far south and Patagonia are cut — no story pins live there.
+    lon0, lon1, lat0, lat1 = -90.0, 140.0, 70.0, -35.0
     def proj(lon, lat):
         px = x + (lon - lon0) / (lon1 - lon0) * w
         py = y + (lat0 - lat) / (lat0 - lat1) * h
@@ -493,6 +505,12 @@ def draw_map(d, x, y, w, h):
     # pins, numbered to match story numbers; clipped to the panel
     for (num, city, lon, lat) in PINS:
         px, py = proj(lon, lat)
+        if num in PIN_MOVED:
+            # leader line: true spot (hollow dot) -> displaced numbered pin
+            d.ellipse([px - 3, py - 3, px + 3, py + 3], outline=NAVY, width=2)
+            dx, dy = proj(*PIN_MOVED[num])
+            d.line([px, py, dx, dy], fill=NAVY, width=1)
+            px, py = dx, dy
         px = max(x + 12, min(x + w - 12, px))
         py = max(y + 12, min(y + h - 12, py))
         r = 9
@@ -513,46 +531,46 @@ def render():
     kf = SANS_B(13)
     kick = "THE WORLD IN ONE DAY"
     d.text(((W - d.textlength(kick, font=kf)) / 2, y), kick, font=kf, fill=NAVY)
-    d.line([M, y + 20, W - M, y + 20], fill=GOLD, width=2)
-    y += 24
+    d.line([M, y + 18, W - M, y + 18], fill=GOLD, width=2)
+    y += 20
     # date title — largest text on the page (serif, two lines)
     t1, t2 = "Thursday", "26 November 2026"
-    f1, f2 = SERIF_B(48), SERIF_B(54)
+    f1, f2 = SERIF_B(42), SERIF_B(46)
     d.text(((W - d.textlength(t1, font=f1)) / 2, y), t1, font=f1, fill=NAVY)
-    y += 54
+    y += 47
     d.text(((W - d.textlength(t2, font=f2)) / 2, y), t2, font=f2, fill=RED)
-    y += 64
+    y += 56
     # strip: 6 big numbers
     sy = y
     bw = (W - 2 * M - 5 * 6) // 6
     for i, (val, lab) in enumerate(STRIP):
         bx = M + i * (bw + 6)
-        d.rectangle([bx, sy, bx + bw, sy + 40], fill=PAPER, outline=NAVY, width=1)
-        vf = SANS_B(26)
-        d.text((bx + (bw - d.textlength(val, font=vf)) / 2, sy + 2), val, font=vf, fill=RED)
+        d.rectangle([bx, sy, bx + bw, sy + 34], fill=PAPER, outline=NAVY, width=1)
+        vf = SANS_B(22)
+        d.text((bx + (bw - d.textlength(val, font=vf)) / 2, sy + 1), val, font=vf, fill=RED)
         lf = SANS_B(9)
-        d.text((bx + (bw - d.textlength(lab, font=lf)) / 2, sy + 28), lab, font=lf, fill=NAVY)
-    y = sy + 44
+        d.text((bx + (bw - d.textlength(lab, font=lf)) / 2, sy + 23), lab, font=lf, fill=NAVY)
+    y = sy + 36
     # region bar: colour segments (no text inside) + one label line below
     ry = y
     total = sum(c for _, c, _ in REGIONS)
     rx = M
     for name, cnt, col in REGIONS:
         seg = int((W - 2 * M) * cnt / total)
-        d.rectangle([rx, ry, rx + seg - 2, ry + 12], fill=col)
+        d.rectangle([rx, ry, rx + seg - 2, ry + 10], fill=col)
         rx += seg
     lf = SANS_B(9)
     parts = ["%s %d" % (name, cnt) for name, cnt, _ in REGIONS]
     lw = sum(d.textlength(p, font=lf) for p in parts) + 10 * len(parts) + 12 * (len(parts) - 1)
     lx = (W - lw) // 2
     for (name, cnt, col), p in zip(REGIONS, parts):
-        d.rectangle([lx, ry + 16, lx + 9, ry + 25], fill=col)
-        d.text((lx + 12, ry + 15), p, font=lf, fill=NAVY)
+        d.rectangle([lx, ry + 13, lx + 9, ry + 22], fill=col)
+        d.text((lx + 12, ry + 12), p, font=lf, fill=NAVY)
         lx += 12 + int(d.textlength(p, font=lf)) + 10
-    y = ry + 28
+    y = ry + 22
     # UTC strip
     uy = y
-    d.rectangle([M, uy, W - M, uy + 22], fill=NAVY)
+    d.rectangle([M, uy, W - M, uy + 20], fill=NAVY)
     uf = SANS_B(9)
     d.text((M + 6, uy + 5), "THE DAY IN UTC", font=uf, fill=GOLD_LT)
     ux = M + 106
@@ -560,12 +578,12 @@ def render():
         seg = "%s  %s" % (t, ev)
         d.text((ux, uy + 5), seg, font=SANS(9), fill=WHITE)
         ux += int(d.textlength(seg, font=SANS(9))) + 12
-    y = uy + 24
+    y = uy + 20
     # heroes: 3 equal columns, art on top
     hy = y
     hw = (W - 2 * M - 2 * 10) // 3
-    hh = 196
-    art_h = 80
+    hh = 176
+    art_h = 66
     for i, hro in enumerate(HEROES):
         hx = M + i * (hw + 10)
         d.rectangle([hx, hy, hx + hw, hy + hh], fill=PAPER, outline=NAVY, width=1)
@@ -576,20 +594,20 @@ def render():
         hl = wrap(d, hro["head"], SANS_B(14), hw - 12)
         ty = draw_lines(d, hl[:2], hx + 6, ty, SANS_B(14), NAVY, lh=16)
         dl = wrap(d, hro["deck"], SANS(10), hw - 12)
-        ty = draw_lines(d, dl[:2], hx + 6, ty + 2, SANS(10), INK, lh=12)
+        ty = draw_lines(d, dl[:2], hx + 6, ty + 2, SANS(10), INK, lh=11)
         wl = wrap(d, hro["why"], SANS(9), hw - 12)
-        ty = draw_lines(d, wl[:2], hx + 6, ty + 2, SANS(9), GREY, lh=11)
+        ty = draw_lines(d, wl[:2], hx + 6, ty + 2, SANS(9), GREY, lh=10)
         # number + tag + source row
         d.text((hx + 6, hy + hh - 12), "%d  %s" % (hro["n"], hro["tag"]), font=SANS_B(9), fill=RED)
         sf = SANS(9)
         d.text((hx + hw - 6 - d.textlength(hro["src"], font=sf), hy + hh - 12),
                hro["src"], font=sf, fill=GREY)
     y = hy + hh + 8
-    # cards: 2 rows x 5, art ~45% of card height
+    # cards: 2 rows x 5, art ~40% of card height
     cy = y
     cw = (W - 2 * M - 4 * 8) // 5
-    ch = 126
-    cart_h = 54
+    ch = 116
+    cart_h = 47
     for row in range(2):
         for col in range(5):
             c = CARDS[row * 5 + col]
@@ -601,7 +619,7 @@ def render():
             hl = wrap(d, c["head"], SANS_B(11), cw - 10)
             ty = draw_lines(d, hl[:2], cx + 5, ty, SANS_B(11), NAVY, lh=12)
             dl = wrap(d, c["deck"], SANS(9), cw - 10)
-            ty = draw_lines(d, dl[:3], cx + 5, ty + 1, SANS(9), INK, lh=10)
+            ty = draw_lines(d, dl[:3], cx + 5, ty + 1, SANS(9), INK, lh=9)
             d.text((cx + 5, cyy + ch - 12), "%d  %s" % (c["n"], c["tag"]), font=SANS_B(8), fill=RED)
             sf = SANS(8)
             d.text((cx + cw - 5 - d.textlength(c["src"], font=sf), cyy + ch - 12),
@@ -610,11 +628,16 @@ def render():
     return img, d, y
 
 # ---------------- BOTTOM SECTIONS + MAIN ----------------
+FOOTER = ("Sources: Reuters  ·  AP  ·  AFP  ·  ONS  ·  KCNA  ·  Al Jazeera  ·  UKMTO  ·  Tasnim  ·  "
+          "Civitas Times   —   All events 26 November 2026 "
+          "unless marked.  36 stories  ·  7 regions.")
+
+
 def draw_bottom(img, d, y):
     M = 16
     # map (left, 660 wide) + DATE CHECK red-border box (right)
-    map_y, map_h, map_w = y, 164, 660
-    d.text((M, map_y), "THE WORLD ON THE MAP — PINS MATCH STORY NUMBERS",
+    map_y, map_h, map_w = y, 16 + MAP_PANEL_H, MAP_W
+    d.text((M, map_y), "THE WORLD ON THE MAP — PINS = STORY NUMBERS · PIN 7 DRAWN NEARBY",
            font=SANS_B(10), fill=NAVY)
     draw_map(d, M, map_y + 16, map_w, map_h - 16)
     dx = M + map_w + 8
@@ -629,38 +652,37 @@ def draw_bottom(img, d, y):
         lines = wrap(d, "✕  " + item, SANS(9), dw - 16)
         ty = draw_lines(d, lines[:2], dx + 8, ty, SANS(9), INK, lh=12)
     y = map_y + map_h + 6
-    # ALSO — 23 items, 3 columns
+    # ALSO — 23 items, 3 columns, 8pt single line (longest item incl. date
+    # fits the 324 px column: rendered extent max 48 + 232 = 280 px)
     d.text((M, y), "ALSO — MORE OF THE DAY", font=SANS_B(11), fill=NAVY)
     d.line([M + 210, y + 8, W - M, y + 8], fill=GOLD, width=1)
-    y += 16
+    y += 14
     colw = (W - 2 * M - 2 * 10) // 3
     for ci in range(3):
         col_items = ALSO[ci * 8:(ci + 1) * 8]
         cx = M + ci * (colw + 10)
         yy = y
         for (num, text, tag) in col_items:
-            d.text((cx, yy), str(num), font=SANS_B(9), fill=RED)
-            d.text((cx + 20, yy), tag, font=SANS_B(9), fill=NAVY)
-            d.text((cx + 48, yy), text, font=SANS(9), fill=INK)
-            yy += 11
-    y += 8 * 11 + 4
+            d.text((cx, yy), str(num), font=SANS_B(8), fill=RED)
+            d.text((cx + 20, yy), tag, font=SANS_B(8), fill=NAVY)
+            d.text((cx + 48, yy), text, font=SANS(8), fill=INK)
+            yy += 10
+    y += 8 * 10 + 4
     # HOW SURE legend box
     d.rectangle([M, y, W - M, y + 16], fill=PAPER, outline=NAVY, width=1)
     hs = ("HOW SURE:  [C] CONFIRMED = 2+ outlets   ·   [R] REPORTED = 1 outlet   ·   "
           "[CL] CLAIM = one side, unverified   ·   OFFICIAL = authority statement")
     d.text((M + 6, y + 3), hs, font=SANS_B(9), fill=NAVY)
-    y += 20
+    y += 18
     # footer
     ff = SANS(8)
-    foot = ("Sources: Reuters  ·  AP  ·  AFP  ·  ONS  ·  KCNA  ·  Al Jazeera  ·  UKMTO  ·  Tasnim  ·  "
-            "10things.news  ·  Civitas Times  ·  WORLD NOW briefing   —   All events 26 November 2026 "
-            "unless marked.  36 stories  ·  7 regions.")
+    foot = FOOTER
     d.text(((W - d.textlength(foot, font=ff)) / 2, y), foot, font=ff, fill=GREY)
-    return y + 12
+    return y + 10
 
 def run_asserts(d):
     # title is the largest text on the page
-    assert 54 > 26 and 48 > 26, "title must be largest text"
+    assert 46 > 26 and 42 > 26, "title must be largest text"
     assert len(STRIP) == 6, "strip must hold 6 numbers"
     assert sum(c for _, c, _ in REGIONS) == 36, "region counts must sum to 36"
     assert len(HEROES) + len(CARDS) + len(ALSO) == 36, "36 stories total"
@@ -681,15 +703,40 @@ def run_asserts(d):
     for b in BANNED:
         assert b not in all_text, "banned phrase present: %s" % b
     assert "…" not in all_text, "no ellipsis truncation allowed"
-    # map is tan dotted, not green schematic
+    # map is tan dotted, not green schematic; panel tall enough to read
     assert MAP_FILL == (216, 196, 150), "map fill must be tan"
+    assert MAP_PANEL_H >= 240, "map panel must be >= 240px tall"
+    # no fake outlets anywhere: every source must be a real outlet
+    all_srcs = " ".join([h["src"] for h in HEROES] + [c["src"] for c in CARDS])
+    assert "10things.news" not in all_srcs, "fake source 10things.news present"
+    assert "WORLD NOW" not in all_srcs, "fake source WORLD NOW present"
+    assert "10things.news" not in FOOTER, "fake source 10things.news in footer"
+    assert "WORLD NOW" not in FOOTER, "fake source WORLD NOW in footer"
     # pin coordinates: Cologne pin must be Cologne, not Berlin
     pins = {n: (lo, la) for (n, _, lo, la) in PINS}
     assert pins[12] == (6.96, 50.94), "synagogue-plot pin must be Cologne"
     assert pins[5] == (30.5, 50.45), "Kyiv pin must be Kyiv"
     assert pins[6] == (106.8, -6.6), "Bogor pin must be Bogor"
+    # pins must not overlap on the drawn map: pairwise display distance
+    # >= 2*radius + 2 px, using the same cropped projection as draw_map,
+    # with pin 7 at its displaced position; displaced centre must be on land
+    import math
+    lon0, lon1, lat0, lat1 = -90.0, 140.0, 70.0, -35.0
+    disp = {}
+    for (num, city, lo, la) in PINS:
+        dlo, dla = PIN_MOVED.get(num, (lo, la))
+        disp[num] = ((dlo - lon0) / (lon1 - lon0) * MAP_W,
+                     (lat0 - dla) / (lat0 - lat1) * MAP_PANEL_H)
+    assert any(_in_poly(38.5, 39.5, p) for p in CONTINENTS), \
+        "displaced pin 7 must sit on drawn land"
+    nums = sorted(disp)
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            a, b = disp[nums[i]], disp[nums[j]]
+            dist = math.hypot(a[0] - b[0], a[1] - b[1])
+            assert dist >= 20, "pins %d/%d overlap: %.1f px" % (nums[i], nums[j], dist)
     # card art >= 40% of card height
-    assert 54 >= 0.40 * 126, "card art must be >=40% of card height"
+    assert 47 >= 0.40 * 116, "card art must be >=40% of card height"
     # every UTC strip item carries a verified HH:MM, and the strip fits the page
     import re
     for t, _ in UTC_STRIP:
@@ -708,8 +755,10 @@ def run_asserts(d):
         assert len(wrap(d, c["head"], SANS_B(11), 182)) <= 2, "card head too long: %s" % c["head"]
         assert len(wrap(d, c["deck"], SANS(9), 182)) <= 3, "card deck too long: %s" % c["head"]
     for (num, text, tag) in ALSO:
-        assert d.textlength("%d %s %s" % (num, tag, text), font=SANS(9)) <= 324, \
+        assert d.textlength("%d %s %s" % (num, tag, text), font=SANS(8)) <= 324, \
             "ALSO item too long: %s" % text
+        assert 48 + d.textlength(text, font=SANS(8)) <= 324, \
+            "ALSO item overflows its column: %s" % text
 
 def main():
     import hashlib

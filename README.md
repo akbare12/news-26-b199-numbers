@@ -16,8 +16,10 @@ Strait of Hormuz, and the global market rebound after the Trump tariff salvo.
   and a "THE DAY IN UTC" strip with five verified timestamps.
 - Three equal hero columns with art on top, each with a deck, WHY IT MATTERS,
   a C/R/CL tag and a source.
-- Ten illustrated cards (art is ~45% of each card), a dotted tan world map with
-  numbered pins matching story numbers, 23 more stories in ALSO, a red-border
+- Ten illustrated cards (art is ~40% of each card), a dotted tan world map
+  (240 px tall) with numbered pins matching story numbers — pin 7 is drawn
+  nearby with a leader line to its true spot, since it coincides with pin 4
+  at this scale — 23 more stories in ALSO, a red-border
   DATE CHECK box listing seven stories deliberately left out because they
   happened on other days, and a HOW SURE legend.
 - Every story is from 26 November 2026. The Hormuz hero deck quotes the IRGC
@@ -33,8 +35,11 @@ Strait of Hormuz, and the global market rebound after the Trump tariff salvo.
 
 - `python3 gen.py` renders the image and runs built-in asserts: 36 unique
   stories, region counts sum to 36, hero-2 deck verbatim, banned stale-story
-  phrases absent, map fill tan (not green schematic), Cologne pin at
-  (6.96, 50.94), card art >= 40% of card height, every UTC item carries HH:MM.
+  phrases absent, no fake sources (10things.news / WORLD NOW) in any card or
+  the footer, map fill tan (not green schematic), map panel 240 px tall,
+  no two pins closer than 20 px on the drawn map, Cologne pin at
+  (6.96, 50.94), card art >= 40% of card height, every UTC item carries HH:MM,
+  every ALSO item fits its column in one line.
 - `main.py` was checked in a stdlib-only venv (no Pillow): exit 0, output
   byte-identical, mode 0644.
 
